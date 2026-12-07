@@ -2,12 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'firebase_options.dart';
 import 'todo_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     runApp(
       MyApp(repository: FirestoreTaskRepository(FirebaseFirestore.instance)),
     );
@@ -89,11 +92,11 @@ class _TaskPageState extends State<TaskPage> {
       final taskBeingEdited = _editingTask;
       if (taskBeingEdited == null) {
         await widget.repository.addTask(title);
-        _showMessage('Task added.');
       } else {
         await widget.repository.updateTask(taskBeingEdited.id, title);
-        _showMessage('Task updated.');
       }
+      if (!mounted) return;
+      _showMessage(taskBeingEdited == null ? 'Task added.' : 'Task updated.');
       _taskController.clear();
       setState(() => _editingTask = null);
     } catch (error) {
@@ -121,7 +124,7 @@ class _TaskPageState extends State<TaskPage> {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete task?'),
+        title: const Text('Are you sure you want to delete this task?'),
         content: Text('“${task.title}” will be permanently deleted.'),
         actions: [
           TextButton(
@@ -139,10 +142,11 @@ class _TaskPageState extends State<TaskPage> {
 
     try {
       await widget.repository.deleteTask(task.id);
+      if (!mounted) return;
       if (_editingTask?.id == task.id) _cancelEditing();
-      _showMessage('Task deleted.');
+      _showMessage('Selected Task is deleted.');
     } catch (error) {
-      _showMessage('Could not delete task: $error');
+      _showMessage('Error: Could not delete task: $error');
     }
   }
 
@@ -160,7 +164,7 @@ class _TaskPageState extends State<TaskPage> {
       appBar: AppBar(
         title: const Text(
           'Labexam2_Lusica',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20, ),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
         ),
       ),
       body: SafeArea(
@@ -179,7 +183,7 @@ class _TaskPageState extends State<TaskPage> {
                       onSubmitted: (_) => _isSaving ? null : _saveTask(),
                       decoration: InputDecoration(
                         hintText: editing
-                            ? 'Updating your task...'
+                            ? 'Update your task...'
                             : 'Add a new task...',
                         filled: true,
                         fillColor: const Color(0xFFEEF2F4),
@@ -239,7 +243,7 @@ class _TaskPageState extends State<TaskPage> {
                     if (snapshot.hasError) {
                       return _MessageState(
                         icon: Icons.cloud_off_outlined,
-                        title: 'Could not load tasks',
+                        title: 'Error: Could not load tasks',
                         detail: '${snapshot.error}',
                       );
                     }
@@ -388,8 +392,8 @@ class FirebaseSetupPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Register this app with a Firebase project and run '
-                  '`flutterfire configure`. See README.md for setup steps.',
+                  'Add the Firebase platform configuration for this project. '
+                  'See README.md for setup steps.',
                   textAlign: TextAlign.center,
                 ),
                 if (error != null) ...[

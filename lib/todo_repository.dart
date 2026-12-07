@@ -37,11 +37,13 @@ class FirestoreTaskRepository implements TaskRepository {
         return TodoTask(
           id: document.id,
           title: data['title'] as String,
+          // Server timestamps can be null in the first local snapshot.
           createdAt: timestamp is Timestamp
               ? timestamp.toDate()
               : DateTime.fromMillisecondsSinceEpoch(0),
         );
       }).toList();
+      // Local sorting avoids requiring an additional Firestore index.
       tasks.sort((first, second) => first.createdAt.compareTo(second.createdAt));
       return tasks;
     });
